@@ -1,0 +1,1 @@
+# Kampus-Akilli-E-Scooter-Kiralama-Sistemi
