@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap | Kampüs Akıllı E-Scooter Sistemi</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="login-body">
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-logo">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="5.5" cy="17.5" r="3.5"/>
+                    <circle cx="18.5" cy="17.5" r="3.5"/>
+                    <path d="M15 6h2l2 8"/>
+                    <path d="M9 17.5h6l-2-7H7"/>
+                </svg>
+            </div>
+            <h1 style="font-size: 1.35rem; font-weight: 800; color: #0f172a;">Kampüs Akıllı E-Scooter</h1>
+            <p style="font-size: 0.87rem; color: #64748b; margin-top: 4px;">
+                Mikro Mobilite Kiralama ve Filo Yönetim Portalı
+            </p>
+        </div>
+
+        <div th:if="${hata}" class="alert alert-danger" th:text="${hata}">Hata</div>
+        <div th:if="${param.cikis}" class="alert alert-success">Oturumunuz güvenli bir şekilde sonlandırıldı.</div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="form-group">
+                <label class="form-label" for="kullaniciAdi">Kullanıcı Adı</label>
+                <input class="form-control" type="text" id="kullaniciAdi" name="kullaniciAdi"
+                       th:value="${sonKullaniciAdi}" placeholder="Örn: ogrenci1" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="sifre">Şifre</label>
+                <input class="form-control" type="password" id="sifre" name="sifre"
+                       placeholder="••••" required>
+            </div>
+
+            <button class="btn btn-primary" type="submit" style="width: 100%; padding: 12px; font-size: 0.96rem;">
+                Giriş Yap
+            </button>
+        </form>
+    </div>
+
+    <div class="demo-box">
+        <h4>Test İçin Örnek Kullanıcı Bilgileri</h4>
+        <div class="demo-row">
+            <div>
+                <strong>Öğrenci (MUHAMMED NUR ELAMMAR):</strong> <code>ogrenci1</code> / <code>1234</code>
+                <span style="color: #059669; font-weight: 600;">(150 ₺ bakiye • %20 indirim)</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm"
+                    onclick="doldur('ogrenci1', '1234')">Doldur</button>
+        </div>
+        <div class="demo-row">
+            <div>
+                <strong>Yönetici (AWES MADNİE):</strong> <code>admin</code> / <code>1234</code>
+                <span style="color: #0284c7; font-weight: 600;">(Filo &amp; Şarj Paneli)</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm"
+                    onclick="doldur('admin', '1234')">Doldur</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function doldur(kullanici, sifre) {
+        document.getElementById('kullaniciAdi').value = kullanici;
+        document.getElementById('sifre').value = sifre;
+    }
+</script>
+</body>
+</html>

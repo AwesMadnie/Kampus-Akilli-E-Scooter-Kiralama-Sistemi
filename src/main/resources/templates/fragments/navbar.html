@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="ustMenu(kaynakYolu)" class="navbar">
+    <div class="brand">
+        <a th:href="@{/kampus}" style="display: flex; align-items: center; gap: 12px;">
+            <div class="brand-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="5.5" cy="17.5" r="3.5"/>
+                    <circle cx="18.5" cy="17.5" r="3.5"/>
+                    <path d="M15 6h2l2 8"/>
+                    <path d="M9 17.5h6l-2-7H7"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">Kampüs Akıllı E-Scooter</div>
+                <div class="brand-subtitle">Mikro Mobilite &amp; Akıllı İstasyon Ağı</div>
+            </div>
+        </a>
+    </div>
+
+    <div class="nav-links">
+        <a th:href="@{/}" class="nav-link"
+           th:classappend="${aktifSayfa == 'panel'} ? ' active' : ''">Ana Panel</a>
+        <a th:href="@{/kampus}" class="nav-link"
+           th:classappend="${aktifSayfa == 'kampus'} ? ' active' : ''">Kampüs İstasyonları</a>
+        <a th:href="@{/qr}" class="nav-link"
+           th:classappend="${aktifSayfa == 'qr'} ? ' active' : ''">QR Kodlar</a>
+        <a th:if="${aktifKiralama != null}" th:href="@{/surus}" class="nav-link nav-link-live"
+           th:classappend="${aktifSayfa == 'surus'} ? ' active' : ''">Canlı Sürüş</a>
+    </div>
+
+    <div class="nav-right">
+        <span class="nav-pill" th:text="${kullanici.adSoyad}">Öğrenci</span>
+        <span th:if="${ogrenciMi}" class="nav-pill balance"
+              th:text="${#numbers.formatDecimal(bakiye, 1, 2)} + ' ₺'">150,00 ₺</span>
+        <form th:if="${ogrenciMi}" th:action="@{/bakiye/yukle}" method="post" style="display: inline;">
+            <input type="hidden" name="tutar" value="50">
+            <input type="hidden" name="kaynak" th:value="${kaynakYolu}">
+            <button type="submit" class="btn btn-primary btn-sm">Bakiye Yükle (+50 TL)</button>
+        </form>
+        <a th:if="${kullanici.yoneticiMi()}" th:href="@{/admin}" class="btn btn-accent btn-sm">Yönetici Paneli</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
+        </form>
+    </div>
+</nav>
+</body>
+</html>

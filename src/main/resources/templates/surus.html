@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canlı Sürüş | Kampüs Akıllı E-Scooter</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/navbar :: ustMenu('/surus')}"></nav>
+
+<main class="container" style="max-width: 900px;">
+    <div th:if="${basari}" class="alert alert-success" th:text="${basari}">Başarılı</div>
+    <div th:if="${hata}" class="alert alert-danger" th:text="${hata}">Hata</div>
+
+    <section class="ride-hero"
+             id="surusData"
+             th:attr="data-kiralama-id=${aktifKiralama.id},
+                      data-acilis=${aktifArac.acilisUcreti},
+                      data-dakika=${aktifArac.dakikaUcreti},
+                      data-indirim=${kullanici.indirimYuzdesi},
+                      data-batarya=${aktifArac.bataryaYuzdesi},
+                      data-tip=${aktifArac.tip}">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <span class="badge badge-musait" style="margin-bottom: 10px;">Canlı Sürüş Aktif</span>
+                <h1 style="font-size: 1.55rem; font-weight: 800;"
+                    th:text="${aktifArac.aracKodu} + ' — ' + ${aktifArac.tipAdi}">
+                    KMP-SC-101 — E-Scooter
+                </h1>
+                <p style="font-size: 0.88rem; color: #cbd5e1; margin-top: 4px;">
+                    Başlangıç Durağı: <strong th:text="${aktifKiralama.baslangicIstasyonAdi}">Mühendislik Fakültesi</strong>
+                    • Başlama: <span th:text="${aktifKiralama.tarih}">2026-12-15</span>
+                </p>
+            </div>
+
+            <button type="button" class="btn btn-warning" onclick="hizliIlerle()">
+                Hızlı Test: +10 Dk İlerle
+            </button>
+        </div>
+
+        <div style="margin-top: 18px;">
+            <div style="font-size: 0.8rem; color: #a7f3d0; text-transform: uppercase; letter-spacing: 0.05em;">
+                Canlı Kronometre
+            </div>
+            <div class="stopwatch-box" id="kronometreGoster">00:00</div>
+        </div>
+
+        <div class="ride-stats">
+            <div class="ride-stat-box">
+                <div class="ride-stat-label">Geçen / Faturalanan Dakika</div>
+                <div class="ride-stat-val" id="gecenDakikaGoster">1 dk</div>
+            </div>
+            <div class="ride-stat-box">
+                <div class="ride-stat-label">Tahmini Ham Tutar</div>
+                <div class="ride-stat-val" id="hamTutarGoster">7,50 ₺</div>
+            </div>
+            <div class="ride-stat-box">
+                <div class="ride-stat-label"
+                     th:text="${kullanici.indirimYuzdesi > 0} ? 'İndirimli Tutar (-%' + ${kullanici.indirimYuzdesi} + ')' : 'Ödenecek Tutar'">
+                    İndirimli Tutar
+                </div>
+                <div class="ride-stat-val" style="color: #6ee7b7;" id="indirimliTutarGoster">6,00 ₺</div>
+            </div>
+            <div class="ride-stat-box">
+                <div class="ride-stat-label">Tahmini Kalan Batarya</div>
+                <div class="ride-stat-val" id="kalanBataryaGoster"
+                     th:text="'%' + ${aktifArac.bataryaYuzdesi}">%91</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Sürüşü Tamamla ve Aracı İstasyona Kilitle</h2>
+                <p class="section-subtitle">
+                    Varış istasyonunu seçtiğinizde ücret ve batarya tüketimi çok biçimli (Polymorphic) olarak hesaplanır.
+                </p>
+            </div>
+        </div>
+
+        <form th:action="@{/kiralama/bitir}" method="post">
+            <input type="hidden" name="kiralamaId" th:value="${aktifKiralama.id}">
+            <input type="hidden" id="dakikaInput" name="dakika" value="1">
+
+            <div class="form-group">
+                <label class="form-label" for="bitisIstasyonId">Varış İstasyonu Seçin</label>
+                <select class="form-control" id="bitisIstasyonId" name="bitisIstasyonId" required>
+                    <option th:each="ist : ${istasyonlar}"
+                            th:value="${ist.id}"
+                            th:text="${ist.istasyonAdi} + ' (' + ${ist.konumAciklama} + ')'"
+                            th:selected="${ist.id == aktifKiralama.baslangicIstasyonId}">
+                        İstasyon
+                    </option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 1rem;">
+                Sürüşü Bitir ve Kilitle
+            </button>
+        </form>
+    </section>
+</main>
+
+<script>
+    const hero = document.getElementById('surusData');
+    const kiralamaId = hero.dataset.kiralamaId;
+    const acilis = parseFloat(hero.dataset.acilis || '5');
+    const dkUcret = parseFloat(hero.dataset.dakika || '2.5');
+    const indirim = parseFloat(hero.dataset.indirim || '0');
+    const baslangicBatarya = parseInt(hero.dataset.batarya || '100', 10);
+    const aracTip = hero.dataset.tip || 'SCOOTER';
+
+    const storageKey = 'surus_saniye_' + kiralamaId;
+    let toplamSaniye = parseInt(sessionStorage.getItem(storageKey) || '0', 10);
+
+    function bataryaTuketimHesapla(dakika) {
+        if (aracTip === 'BISIKLET') {
+            return Math.max(1, Math.ceil(dakika * 0.5));
+        }
+        if (aracTip === 'SPORT') {
+            return Math.max(2, dakika * 2);
+        }
+        return Math.max(1, dakika);
+    }
+
+    function ekraniGuncelle() {
+        const dk = Math.floor(toplamSaniye / 60);
+        const sn = toplamSaniye % 60;
+        document.getElementById('kronometreGoster').textContent =
+            String(dk).padStart(2, '0') + ':' + String(sn).padStart(2, '0');
+
+        const faturalananDakika = Math.max(1, Math.ceil(toplamSaniye / 60));
+        document.getElementById('gecenDakikaGoster').textContent = faturalananDakika + ' dk';
+        document.getElementById('dakikaInput').value = faturalananDakika;
+
+        const hamTutar = acilis + (faturalananDakika * dkUcret);
+        const netTutar = hamTutar * (1 - indirim / 100);
+        document.getElementById('hamTutarGoster').textContent = hamTutar.toFixed(2) + ' ₺';
+        document.getElementById('indirimliTutarGoster').textContent = netTutar.toFixed(2) + ' ₺';
+
+        const tuketilen = bataryaTuketimHesapla(faturalananDakika);
+        const kalan = Math.max(0, baslangicBatarya - tuketilen);
+        const batEl = document.getElementById('kalanBataryaGoster');
+        batEl.textContent = '%' + kalan;
+        batEl.style.color = kalan < 15 ? '#fca5a5' : '#ffffff';
+
+        sessionStorage.setItem(storageKey, String(toplamSaniye));
+    }
+
+    function hizliIlerle() {
+        toplamSaniye += 600;
+        ekraniGuncelle();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        ekraniGuncelle();
+        setInterval(() => {
+            toplamSaniye += 1;
+            ekraniGuncelle();
+        }, 1000);
+    });
+</script>
+</body>
+</html>

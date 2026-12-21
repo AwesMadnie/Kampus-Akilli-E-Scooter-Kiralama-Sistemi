@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yetkisiz Erişim | Kampüs Akıllı E-Scooter</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="login-body">
+<div class="login-wrapper">
+    <div class="login-card" style="text-align: center;">
+        <div class="login-logo" style="background: #fee2e2; color: #dc2626;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+            </svg>
+        </div>
+        <h1 style="font-size: 1.35rem; font-weight: 800; color: #991b1b;">Yetkisiz Erişim (403)</h1>
+        <p style="color: #475569; margin: 12px 0 22px; font-size: 0.93rem;">
+            Yönetici paneline yalnızca <strong>ADMIN</strong> yetkisine sahip kullanıcılar erişebilir.
+            Öğrenci hesapları bu sayfayı görüntüleyemez.
+        </p>
+        <a th:href="@{/}" class="btn btn-primary" style="width: 100%;">Öğrenci Paneline Dön</a>
+    </div>
+</div>
+</body>
+</html>

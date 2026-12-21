@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiralama Paneli | Kampüs Akıllı E-Scooter</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/navbar :: ustMenu('/')}"></nav>
+
+<main class="container">
+    <div th:if="${basari}" class="alert alert-success" th:text="${basari}">Başarılı</div>
+    <div th:if="${hata}" class="alert alert-danger" th:text="${hata}">Hata</div>
+
+    <!-- Aktif Kiralama Karti -->
+    <section th:if="${aktifKiralama != null}" class="active-rental-card">
+        <div class="section-header" style="margin-bottom: 12px;">
+            <div>
+                <span class="badge badge-kullanimda" style="margin-bottom: 6px;">Aktif Sürüş Devam Ediyor</span>
+                <h2 class="section-title"
+                    th:text="${aktifArac.aracKodu} + ' (' + ${aktifArac.tipAdi} + ') ile Sürüştesiniz'">
+                    Aktif Araç
+                </h2>
+            </div>
+            <div style="font-size: 0.86rem; color: #334155;">
+                <strong>Başlangıç:</strong>
+                <span th:text="${aktifKiralama.baslangicIstasyonAdi}">İstasyon</span>
+                • <span th:text="${aktifKiralama.tarih}">Tarih</span>
+            </div>
+        </div>
+
+        <div class="active-rental-grid">
+            <div class="vehicle-meta" style="background: rgba(255,255,255,0.85);">
+                <div>
+                    <div class="meta-label">Tarife (Açılış / Dakika)</div>
+                    <div class="meta-val"
+                         th:text="${#numbers.formatDecimal(aktifArac.acilisUcreti, 1, 2)} + ' ₺ + ' + ${#numbers.formatDecimal(aktifArac.dakikaUcreti, 1, 2)} + ' ₺/dk'">
+                        5,00 ₺ + 2,50 ₺/dk
+                    </div>
+                </div>
+                <div>
+                    <div class="meta-label">Mevcut Batarya</div>
+                    <div class="meta-val" th:text="'%' + ${aktifArac.bataryaYuzdesi}">%90</div>
+                </div>
+                <div>
+                    <div class="meta-label">Batarya Tüketimi</div>
+                    <div class="meta-val" th:text="${aktifArac.tuketimSeviyesi}">Standart</div>
+                </div>
+                <div>
+                    <div class="meta-label">Öğrenci İndirimi</div>
+                    <div class="meta-val" th:text="'%' + ${kullanici.indirimYuzdesi}">%20</div>
+                </div>
+            </div>
+
+            <form th:action="@{/kiralama/bitir}" method="post" id="bitirForm"
+                  th:attr="data-acilis=${aktifArac.acilisUcreti}, data-dakika=${aktifArac.dakikaUcreti}, data-indirim=${kullanici.indirimYuzdesi}">
+                <input type="hidden" name="kiralamaId" th:value="${aktifKiralama.id}">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="bitisIstasyonId">Bırakılacak İstasyon</label>
+                        <select class="form-control" id="bitisIstasyonId" name="bitisIstasyonId" required>
+                            <option th:each="ist : ${istasyonlar}"
+                                    th:value="${ist.id}"
+                                    th:text="${ist.istasyonAdi} + ' (' + ${ist.konumAciklama} + ')'"
+                                    th:selected="${ist.id == aktifKiralama.baslangicIstasyonId}">
+                                İstasyon
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="dakikaInput">Kullanım Süresi (Dakika)</label>
+                        <input class="form-control" type="number" id="dakikaInput" name="dakika"
+                               min="1" max="600" value="10" required oninput="ucretOnizle()">
+                    </div>
+                </div>
+
+                <div class="calc-box">
+                    <span>Tahmini Tutar: <strong id="hamTutarGoster">30.00 ₺</strong></span>
+                    <span th:if="${kullanici.indirimYuzdesi > 0}" style="color: #059669;">
+                        %<span th:text="${kullanici.indirimYuzdesi}">20</span> İndirimli Ödenecek:
+                        <strong id="indirimliTutarGoster">24.00 ₺</strong>
+                    </span>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    Sürüşü Bitir ve İstasyonuna Teslim Et
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Istasyon Filtreleri -->
+    <section>
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Kampüs İstasyonları ve Araç Filosu</h2>
+                <p class="section-subtitle">
+                    İstasyona göre filtreleyin, batarya ve tarife bilgilerini inceleyerek anında kiralayın.
+                </p>
+            </div>
+        </div>
+
+        <div class="station-filter">
+            <a th:href="@{/}" class="station-tab"
+               th:classappend="${seciliIstasyonId == null} ? ' active' : ''">
+                Tüm İstasyonlar
+            </a>
+            <a th:each="ist : ${istasyonlar}"
+               th:href="@{/(istasyonId=${ist.id})}"
+               class="station-tab"
+               th:classappend="${seciliIstasyonId != null && seciliIstasyonId == ist.id} ? ' active' : ''">
+                <span th:text="${ist.istasyonAdi}">Mühendislik Fakültesi</span>
+                <span class="station-count" th:text="${ist.musaitAracSayisi} + ' müsait'">3 müsait</span>
+            </a>
+        </div>
+
+        <!-- Arac Kartlari -->
+        <div class="fleet-grid">
+            <div class="vehicle-card" th:each="arac : ${araclar}">
+                <div class="vehicle-top">
+                    <div>
+                        <span class="vehicle-code" th:text="${arac.aracKodu}">KMP-SC-101</span>
+                        <div style="font-size: 0.79rem; color: #64748b;"
+                             th:text="${arac.mevcutIstasyonId != null ? istasyonAdlari[arac.mevcutIstasyonId] : 'Sürüşte'}">
+                            Mühendislik Fakültesi
+                        </div>
+                    </div>
+                    <span class="badge"
+                          th:classappend="${arac.tip == 'SCOOTER'} ? 'badge-scooter' : (${arac.tip == 'BISIKLET'} ? 'badge-bisiklet' : 'badge-sport')"
+                          th:text="${arac.tipAdi}">E-Scooter</span>
+                </div>
+
+                <div class="battery-wrap">
+                    <div class="battery-header">
+                        <span>Batarya Seviyesi</span>
+                        <span th:text="'%' + ${arac.bataryaYuzdesi}">%92</span>
+                    </div>
+                    <div class="battery-bar">
+                        <div class="battery-fill"
+                             th:classappend="${arac.bataryaYuzdesi >= 50} ? 'battery-high' : (${arac.bataryaYuzdesi >= 20} ? 'battery-mid' : 'battery-low')"
+                             th:style="'width:' + ${arac.bataryaYuzdesi} + '%'"></div>
+                    </div>
+                </div>
+
+                <div class="vehicle-meta">
+                    <div>
+                        <div class="meta-label">Açılış / Dakika</div>
+                        <div class="meta-val"
+                             th:text="${#numbers.formatDecimal(arac.acilisUcreti, 1, 2)} + ' ₺ / ' + ${#numbers.formatDecimal(arac.dakikaUcreti, 1, 2)} + ' ₺'">
+                            5,00 ₺ / 2,50 ₺
+                        </div>
+                    </div>
+                    <div>
+                        <div class="meta-label">Tüketim</div>
+                        <div class="meta-val" th:text="${arac.tuketimSeviyesi}">Standart</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto;">
+                    <span class="badge"
+                          th:classappend="${arac.durum == 'Müsait'} ? (${arac.bataryaYuzdesi < 15} ? 'badge-dusuk' : 'badge-musait') : (${arac.durum == 'Kullanımda'} ? 'badge-kullanimda' : 'badge-sarjda')"
+                          th:text="${arac.durum == 'Müsait' && arac.bataryaYuzdesi < 15} ? 'Düşük Batarya' : ${arac.durum}">
+                        Müsait
+                    </span>
+
+                    <form th:if="${arac.kiralanabilirMi() && aktifKiralama == null}"
+                          th:action="@{/kiralama/baslat}" method="post">
+                        <input type="hidden" name="aracId" th:value="${arac.id}">
+                        <input type="hidden" name="kaynak" value="/">
+                        <button type="submit" class="btn btn-primary btn-sm">Kirala</button>
+                    </form>
+
+                    <form th:if="${!arac.kiralanabilirMi() && arac.durum != 'Kullanımda' && aktifKiralama == null}"
+                          th:action="@{/kiralama/baslat}" method="post">
+                        <input type="hidden" name="aracId" th:value="${arac.id}">
+                        <input type="hidden" name="kaynak" value="/">
+                        <button type="submit" class="btn btn-secondary btn-sm"
+                                th:text="${arac.bataryaYuzdesi < 15} ? 'Kirala (Şarj Düşük)' : 'Kirala'">
+                            Kirala
+                        </button>
+                    </form>
+
+                    <button th:if="${arac.durum == 'Kullanımda' || aktifKiralama != null}"
+                            type="button" class="btn btn-secondary btn-sm" disabled
+                            th:text="${aktifKiralama != null} ? 'Aktif Sürüş Var' : ${arac.durum}">
+                        Kullanımda
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alt Bolum: Kiralama Gecmisi ve Cuzdan -->
+    <div class="two-col">
+        <section class="card">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Kiralama Geçmişim</h2>
+                    <p class="section-subtitle">Tamamlanan ve aktif tüm kampüs sürüşleriniz</p>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Araç</th>
+                        <th>Güzergah</th>
+                        <th>Süre</th>
+                        <th>Tutar</th>
+                        <th>Durum</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(gecmisKiralamalar)}">
+                        <td colspan="6" style="text-align: center; color: #64748b;">Henüz kiralama kaydınız yok.</td>
+                    </tr>
+                    <tr th:each="k : ${gecmisKiralamalar}">
+                        <td th:text="${k.tarih}">2026-12-14</td>
+                        <td>
+                            <strong th:text="${k.aracKodu}">KMP-SC-101</strong>
+                            <div style="font-size: 0.75rem; color: #64748b;" th:text="${k.aracTip}">SCOOTER</div>
+                        </td>
+                        <td>
+                            <span th:text="${k.baslangicIstasyonAdi}">Başlangıç</span>
+                            <span> → </span>
+                            <span th:text="${k.bitisIstasyonAdi != null ? k.bitisIstasyonAdi : 'Devam Ediyor'}">Bitiş</span>
+                        </td>
+                        <td th:text="${k.dakika} + ' dk'">10 dk</td>
+                        <td style="font-weight: 700;"
+                            th:text="${#numbers.formatDecimal(k.toplamUcret, 1, 2)} + ' ₺'">24,00 ₺</td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${k.durum == 'Aktif'} ? 'badge-kullanimda' : 'badge-musait'"
+                                  th:text="${k.durum}">Tamamlandı</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" th:if="${ogrenciMi}">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Öğrenci Cüzdanım</h2>
+                    <p class="section-subtitle">Tüm sürüşlerde %20 öğrenci indirimi otomatik uygulanır.</p>
+                </div>
+            </div>
+
+            <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px; margin-bottom: 18px;">
+                <div style="font-size: 0.8rem; color: #065f46; font-weight: 600;">Kullanılabilir Bakiye</div>
+                <div style="font-size: 1.9rem; font-weight: 800; color: #047857;"
+                     th:text="${#numbers.formatDecimal(bakiye, 1, 2)} + ' ₺'">150,00 ₺</div>
+            </div>
+
+            <form th:action="@{/bakiye/yukle}" method="post">
+                <div class="form-group">
+                    <label class="form-label" for="tutar">Bakiye Yükleme Tutarı (₺)</label>
+                    <input class="form-control" type="number" step="1" min="1" max="5000"
+                           id="tutar" name="tutar" value="50" required>
+                </div>
+                <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="tutarSec(50)">+50 ₺</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="tutarSec(100)">+100 ₺</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="tutarSec(200)">+200 ₺</button>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Bakiye Yükle</button>
+            </form>
+        </section>
+    </div>
+</main>
+
+<script>
+    function tutarSec(deger) {
+        const input = document.getElementById('tutar');
+        if (input) input.value = deger;
+    }
+
+    function ucretOnizle() {
+        const form = document.getElementById('bitirForm');
+        if (!form) return;
+        const acilis = parseFloat(form.dataset.acilis || '0');
+        const dkUcret = parseFloat(form.dataset.dakika || '0');
+        const indirim = parseFloat(form.dataset.indirim || '0');
+        const dakika = Math.max(1, parseInt(document.getElementById('dakikaInput').value || '1', 10));
+
+        const ham = acilis + (dakika * dkUcret);
+        const net = ham * (1 - indirim / 100);
+
+        const hamEl = document.getElementById('hamTutarGoster');
+        const netEl = document.getElementById('indirimliTutarGoster');
+        if (hamEl) hamEl.textContent = ham.toFixed(2) + ' ₺';
+        if (netEl) netEl.textContent = net.toFixed(2) + ' ₺';
+    }
+
+    document.addEventListener('DOMContentLoaded', ucretOnizle);
+</script>
+</body>
+</html>

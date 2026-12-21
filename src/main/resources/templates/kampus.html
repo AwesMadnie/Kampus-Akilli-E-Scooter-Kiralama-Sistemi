@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kampüs İstasyon Haritası | Kampüs Akıllı E-Scooter</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/navbar :: ustMenu('/kampus')}"></nav>
+
+<main class="container">
+    <div th:if="${basari}" class="alert alert-success" th:text="${basari}">Başarılı</div>
+    <div th:if="${hata}" class="alert alert-danger" th:text="${hata}">Hata</div>
+    <div th:if="${bilgi}" class="alert alert-info" th:text="${bilgi}">Bilgi</div>
+
+    <div class="section-header" style="margin-bottom: 20px;">
+        <div>
+            <h1 class="section-title" style="font-size: 1.4rem;">Kampüs İstasyon Haritası ve Durak Filosu</h1>
+            <p class="section-subtitle">
+                Her kampüs durağındaki araçları, batarya durumlarını ve dakikalık ücretleri inceleyip kiralama başlatabilirsiniz.
+                <span th:if="${ogrenciMi}" style="color: #059669; font-weight: 600;">(%20 öğrenci indirimi sürüş sonunda uygulanır.)</span>
+            </p>
+        </div>
+        <a th:href="@{/qr}" class="btn btn-accent">QR Kod Merkezini Aç</a>
+    </div>
+
+    <div class="station-grid">
+        <section class="station-card" th:each="ist : ${istasyonlar}">
+            <div class="station-card-head">
+                <div>
+                    <h2 style="font-size: 1.1rem; font-weight: 800;" th:text="${ist.istasyonAdi}">Mühendislik Fakültesi</h2>
+                    <div style="font-size: 0.82rem; color: #475569;" th:text="${ist.konumAciklama}">Konum</div>
+                </div>
+                <div style="text-align: right;">
+                    <span class="badge badge-musait"
+                          th:text="${ist.musaitAracSayisi} + ' / ' + ${ist.kapasite} + ' Müsait'">3 / 12 Müsait</span>
+                </div>
+            </div>
+
+            <div class="station-vehicle-list">
+                <div th:if="${#lists.isEmpty(istasyonAraclari[ist.id])}"
+                     style="text-align: center; color: #64748b; padding: 18px; font-size: 0.88rem;">
+                    Bu istasyonda şu anda park halinde araç bulunmuyor.
+                </div>
+
+                <div class="station-vehicle-item" th:each="arac : ${istasyonAraclari[ist.id]}">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <a th:href="@{/arac/{kod}(kod=${arac.aracKodu})}"
+                               style="font-weight: 800; font-size: 0.98rem; color: #0f172a; text-decoration: underline;"
+                               th:text="${arac.aracKodu}">KMP-SC-101</a>
+                            <span class="badge"
+                                  th:classappend="${arac.tip == 'SCOOTER'} ? 'badge-scooter' : (${arac.tip == 'BISIKLET'} ? 'badge-bisiklet' : 'badge-sport')"
+                                  th:text="${arac.tipAdi}">E-Scooter</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: #475569; margin-top: 4px;">
+                            <strong th:text="${#numbers.formatDecimal(arac.dakikaUcreti, 1, 2)} + ' ₺/dk'">2,50 ₺/dk</strong>
+                            <span> • Açılış: </span>
+                            <span th:text="${#numbers.formatDecimal(arac.acilisUcreti, 1, 2)} + ' ₺'">5,00 ₺</span>
+                        </div>
+                    </div>
+
+                    <div class="battery-wrap">
+                        <div class="battery-header">
+                            <span th:text="${arac.bataryaYuzdesi < 15} ? 'Düşük Batarya!' : 'Batarya'"
+                                  th:style="${arac.bataryaYuzdesi < 15} ? 'color: #dc2626;' : ''">Batarya</span>
+                            <span th:text="'%' + ${arac.bataryaYuzdesi}">%92</span>
+                        </div>
+                        <div class="battery-bar">
+                            <div class="battery-fill"
+                                 th:classappend="${arac.bataryaYuzdesi >= 50} ? 'battery-high' : (${arac.bataryaYuzdesi >= 20} ? 'battery-mid' : 'battery-low')"
+                                 th:style="'width:' + ${arac.bataryaYuzdesi} + '%'"></div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                        <form th:if="${arac.durum != 'Kullanımda'}"
+                              th:action="@{/kiralama/baslat}" method="post">
+                            <input type="hidden" name="aracId" th:value="${arac.id}">
+                            <input type="hidden" name="kaynak" value="/kampus">
+                            <button type="submit" class="btn btn-sm"
+                                    th:classappend="${arac.kiralanabilirMi() && (!ogrenciMi || bakiye >= kullanici.indirimliUcretHesapla(arac.acilisUcreti))} ? 'btn-primary' : 'btn-warning'"
+                                    th:text="${arac.bataryaYuzdesi < 15} ? 'Kirala (%' + ${arac.bataryaYuzdesi} + ')' : (${ogrenciMi && bakiye < kullanici.indirimliUcretHesapla(arac.acilisUcreti)} ? 'Kirala (Yetersiz Bakiye)' : 'Kirala')">
+                                Kirala
+                            </button>
+                        </form>
+                        <span th:if="${arac.durum == 'Kullanımda'}" class="badge badge-kullanimda">Kullanımda</span>
+                        <span th:if="${arac.bataryaYuzdesi < 15}" class="badge badge-dusuk">Şarj &lt; %15</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

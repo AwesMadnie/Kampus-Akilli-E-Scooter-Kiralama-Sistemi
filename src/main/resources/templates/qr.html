@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Kod Merkezi | Kampüs Akıllı E-Scooter</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/navbar :: ustMenu('/qr')}"></nav>
+
+<main class="container">
+    <div th:if="${basari}" class="alert alert-success" th:text="${basari}">Başarılı</div>
+    <div th:if="${hata}" class="alert alert-danger" th:text="${hata}">Hata</div>
+
+    <div class="section-header" style="margin-bottom: 20px;">
+        <div>
+            <h1 class="section-title" style="font-size: 1.4rem;">Araç QR Kod Merkezi</h1>
+            <p class="section-subtitle">
+                Her araç için otomatik üretilen QR kodları telefonunuzla taratarak veya doğrudan açarak tek tuşla sürüş başlatabilirsiniz.
+            </p>
+        </div>
+        <a th:href="@{/kampus}" class="btn btn-secondary">Kampüs İstasyonlarına Dön</a>
+    </div>
+
+    <div class="qr-grid">
+        <div class="qr-card" th:each="arac : ${araclar}">
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                <strong style="font-size: 1.05rem;" th:text="${arac.aracKodu}">KMP-SC-101</strong>
+                <span class="badge"
+                      th:classappend="${arac.tip == 'SCOOTER'} ? 'badge-scooter' : (${arac.tip == 'BISIKLET'} ? 'badge-bisiklet' : 'badge-sport')"
+                      th:text="${arac.tipAdi}">E-Scooter</span>
+            </div>
+
+            <div class="qr-frame">
+                <img th:src="@{/qr/img/{kod}(kod=${arac.aracKodu})}"
+                     th:alt="'QR Kod - ' + ${arac.aracKodu}">
+            </div>
+
+            <div style="width: 100%; font-size: 0.82rem; color: #475569; display: flex; justify-content: space-between;">
+                <span th:text="${arac.mevcutIstasyonId != null ? istasyonAdlari[arac.mevcutIstasyonId] : 'Sürüşte'}">İstasyon</span>
+                <strong th:text="'%' + ${arac.bataryaYuzdesi} + ' • ' + ${arac.durum}">%92 • Müsait</strong>
+            </div>
+
+            <div class="qr-url" th:text="${temelUrl} + '/arac/' + ${arac.aracKodu}">
+                http://localhost:8080/arac/KMP-SC-101
+            </div>
+
+            <div style="display: flex; gap: 8px; width: 100%; margin-top: auto;">
+                <a th:href="@{/qr/img/{kod}(kod=${arac.aracKodu}, indir=true)}"
+                   th:download="'QR-' + ${arac.aracKodu} + '.png'"
+                   class="btn btn-secondary btn-sm" style="flex: 1;">PNG İndir</a>
+                <a th:href="@{/arac/{kod}(kod=${arac.aracKodu})}"
+                   class="btn btn-primary btn-sm" style="flex: 1;">Aracı Aç</a>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

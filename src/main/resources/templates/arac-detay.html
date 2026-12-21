@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${arac.aracKodu} + ' | Araç Detayı'">Araç Detayı</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/navbar :: ustMenu('/arac/' + ${arac.aracKodu})}"></nav>
+
+<main class="container" style="max-width: 780px;">
+    <div th:if="${basari}" class="alert alert-success" th:text="${basari}">Başarılı</div>
+    <div th:if="${hata}" class="alert alert-danger" th:text="${hata}">Hata</div>
+
+    <div class="card">
+        <div class="section-header">
+            <div>
+                <span class="badge"
+                      th:classappend="${arac.tip == 'SCOOTER'} ? 'badge-scooter' : (${arac.tip == 'BISIKLET'} ? 'badge-bisiklet' : 'badge-sport')"
+                      th:text="${arac.tipAdi}" style="margin-bottom: 8px;">E-Scooter</span>
+                <h1 class="section-title" style="font-size: 1.6rem;" th:text="${arac.aracKodu}">KMP-SC-101</h1>
+                <p class="section-subtitle"
+                   th:text="${istasyon != null ? istasyon.istasyonAdi + ' — ' + istasyon.konumAciklama : 'Şu anda aktif sürüşte'}">
+                    Mühendislik Fakültesi
+                </p>
+            </div>
+            <img th:src="@{/qr/img/{kod}(kod=${arac.aracKodu})}"
+                 alt="QR Kod"
+                 style="width: 96px; height: 96px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px;">
+        </div>
+
+        <div class="battery-wrap" style="margin: 18px 0;">
+            <div class="battery-header">
+                <span>Mevcut Batarya Seviyesi (<span th:text="${arac.tuketimSeviyesi}">Standart</span>)</span>
+                <strong th:text="'%' + ${arac.bataryaYuzdesi}">%92</strong>
+            </div>
+            <div class="battery-bar" style="height: 12px;">
+                <div class="battery-fill"
+                     th:classappend="${arac.bataryaYuzdesi >= 50} ? 'battery-high' : (${arac.bataryaYuzdesi >= 20} ? 'battery-mid' : 'battery-low')"
+                     th:style="'width:' + ${arac.bataryaYuzdesi} + '%'"></div>
+            </div>
+        </div>
+
+        <div class="vehicle-meta" style="margin-bottom: 20px;">
+            <div>
+                <div class="meta-label">Açılış Ücreti</div>
+                <div class="meta-val" th:text="${#numbers.formatDecimal(arac.acilisUcreti, 1, 2)} + ' ₺'">5,00 ₺</div>
+            </div>
+            <div>
+                <div class="meta-label">Dakikalık Ücret</div>
+                <div class="meta-val" th:text="${#numbers.formatDecimal(arac.dakikaUcreti, 1, 2)} + ' ₺/dk'">2,50 ₺/dk</div>
+            </div>
+            <div>
+                <div class="meta-label">Araç Durumu</div>
+                <div class="meta-val" th:text="${arac.durum}">Müsait</div>
+            </div>
+            <div>
+                <div class="meta-label">Öğrenci İndirimi</div>
+                <div class="meta-val" style="color: #059669;"
+                     th:text="${ogrenciMi} ? '%20 İndirimli (' + ${#numbers.formatDecimal(kullanici.indirimliUcretHesapla(arac.dakikaUcreti), 1, 2)} + ' ₺/dk)' : 'Yok'">
+                    %20 İndirimli
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${kiralamaEngelMesaji != null}" class="alert alert-warning" th:text="${kiralamaEngelMesaji}">
+            Uyarı mesajı
+        </div>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <form th:if="${kiralamaEngelMesaji == null}"
+                  th:action="@{/kiralama/baslat}" method="post" style="flex: 1;">
+                <input type="hidden" name="aracId" th:value="${arac.id}">
+                <input type="hidden" name="kaynak" th:value="'/arac/' + ${arac.aracKodu}">
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 13px; font-size: 1rem;">
+                    Tek Tuşla Sürüşü Başlat
+                </button>
+            </form>
+
+            <a th:if="${aktifKiralama != null}" th:href="@{/surus}" class="btn btn-accent" style="flex: 1;">
+                Aktif Sürüş Ekranına Git
+            </a>
+
+            <a th:href="@{/qr}" class="btn btn-secondary">QR Merkezine Dön</a>
+            <a th:href="@{/kampus}" class="btn btn-secondary">İstasyon Haritası</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

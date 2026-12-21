@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetici Paneli | Kampüs Akıllı E-Scooter</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav class="navbar">
+    <div class="brand">
+        <div class="brand-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                <path d="M2 17l10 5 10-5"/>
+                <path d="M2 12l10 5 10-5"/>
+            </svg>
+        </div>
+        <div>
+            <div class="brand-title">Yönetici Filo &amp; İstasyon Merkezi</div>
+            <div class="brand-subtitle">Kampüs Akıllı E-Scooter Kiralama Sistemi</div>
+        </div>
+    </div>
+
+    <div class="nav-right">
+        <span class="nav-pill" th:text="${yonetici.adSoyad} + ' (ADMIN)'">Yönetici</span>
+        <a th:href="@{/kampus}" class="btn btn-outline-light btn-sm">Kampüs İstasyonları</a>
+        <a th:href="@{/qr}" class="btn btn-outline-light btn-sm">QR Kodlar</a>
+        <a th:href="@{/}" class="btn btn-outline-light btn-sm">Kiralama Görünümü</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="btn btn-danger btn-sm">Çıkış Yap</button>
+        </form>
+    </div>
+</nav>
+
+<main class="container">
+    <div th:if="${basari}" class="alert alert-success" th:text="${basari}">Başarılı</div>
+    <div th:if="${hata}" class="alert alert-danger" th:text="${hata}">Hata</div>
+
+    <!-- KPI Kartlari -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Toplam Araç</div>
+            <div class="kpi-value" th:text="${toplamArac}">10</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Aktif Sürüş</div>
+            <div class="kpi-value" style="color: #059669;" th:text="${aktifSurusSayisi}">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Düşük Bataryalı Araç</div>
+            <div class="kpi-value" style="color: #d97706;" th:text="${dusukBataryaSayisi}">1</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Toplam Ciro</div>
+            <div class="kpi-value" style="color: #0284c7;"
+                 th:text="${#numbers.formatDecimal(toplamCiro, 1, 2)} + ' ₺'">49,60 ₺</div>
+        </div>
+    </div>
+
+    <!-- Filo Yonetim Tablosu -->
+    <section class="card" style="margin-bottom: 24px;">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Araç Filosu ve Batarya Yönetimi</h2>
+                <p class="section-subtitle">
+                    Düşük bataryalı veya şarjda olan araçları tek tıkla %100 şarj edebilir, istasyon ve durumlarını güncelleyebilirsiniz.
+                </p>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Araç Kodu</th>
+                    <th>Sınıf / Tip</th>
+                    <th>Konum</th>
+                    <th>Batarya</th>
+                    <th>Durum</th>
+                    <th>İstasyon &amp; Durum Güncelle</th>
+                    <th>Bakım &amp; Şarj İşlemleri</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="arac : ${araclar}">
+                    <td><strong th:text="${arac.aracKodu}">KMP-SC-101</strong></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${arac.tip == 'SCOOTER'} ? 'badge-scooter' : (${arac.tip == 'BISIKLET'} ? 'badge-bisiklet' : 'badge-sport')"
+                              th:text="${arac.tipAdi}">E-Scooter</span>
+                        <div style="font-size: 0.74rem; color: #64748b;"
+                             th:text="${#numbers.formatDecimal(arac.acilisUcreti, 1, 2)} + '₺ + ' + ${#numbers.formatDecimal(arac.dakikaUcreti, 1, 2)} + '₺/dk'">
+                            Tarife
+                        </div>
+                    </td>
+                    <td th:text="${arac.mevcutIstasyonId != null ? istasyonAdlari[arac.mevcutIstasyonId] : 'Sürüşte'}">
+                        Mühendislik Fakültesi
+                    </td>
+                    <td style="min-width: 140px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700;">
+                            <span th:text="'%' + ${arac.bataryaYuzdesi}">%92</span>
+                            <span th:if="${arac.bataryaYuzdesi < 15}" style="color: #dc2626;">Kritik!</span>
+                        </div>
+                        <div class="battery-bar" style="margin-top: 4px;">
+                            <div class="battery-fill"
+                                 th:classappend="${arac.bataryaYuzdesi >= 50} ? 'battery-high' : (${arac.bataryaYuzdesi >= 20} ? 'battery-mid' : 'battery-low')"
+                                 th:style="'width:' + ${arac.bataryaYuzdesi} + '%'"></div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${arac.durum == 'Müsait'} ? 'badge-musait' : (${arac.durum == 'Kullanımda'} ? 'badge-kullanimda' : 'badge-sarjda')"
+                              th:text="${arac.durum}">Müsait</span>
+                    </td>
+                    <td>
+                        <form th:if="${arac.durum != 'Kullanımda'}"
+                              th:action="@{/admin/arac/guncelle}" method="post"
+                              style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                            <input type="hidden" name="aracId" th:value="${arac.id}">
+                            <select class="form-control" name="istasyonId" style="width: auto; padding: 6px 8px; font-size: 0.8rem;">
+                                <option th:each="ist : ${istasyonlar}"
+                                        th:value="${ist.id}"
+                                        th:text="${ist.istasyonAdi}"
+                                        th:selected="${arac.mevcutIstasyonId != null && arac.mevcutIstasyonId == ist.id}">
+                                    İstasyon
+                                </option>
+                            </select>
+                            <select class="form-control" name="durum" style="width: auto; padding: 6px 8px; font-size: 0.8rem;">
+                                <option value="Müsait" th:selected="${arac.durum == 'Müsait'}">Müsait</option>
+                                <option value="Şarjda" th:selected="${arac.durum == 'Şarjda'}">Şarjda</option>
+                            </select>
+                            <button type="submit" class="btn btn-secondary btn-sm">Kaydet</button>
+                        </form>
+                        <span th:if="${arac.durum == 'Kullanımda'}" style="font-size: 0.8rem; color: #0284c7;">
+                            Aktif sürüşte
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <form th:if="${arac.durum != 'Kullanımda' && arac.bataryaYuzdesi < 100}"
+                                  th:action="@{/admin/arac/sarj-et}" method="post">
+                                <input type="hidden" name="aracId" th:value="${arac.id}">
+                                <button type="submit" class="btn btn-warning btn-sm">Şarj Et (%100)</button>
+                            </form>
+                            <form th:if="${arac.durum != 'Kullanımda'}"
+                                  th:action="@{/admin/arac/bakim-durum}" method="post">
+                                <input type="hidden" name="aracId" th:value="${arac.id}">
+                                <button type="submit" class="btn btn-sm"
+                                        th:classappend="${arac.durum == 'Müsait'} ? 'btn-secondary' : 'btn-primary'"
+                                        th:text="${arac.durum == 'Müsait'} ? 'Bakıma Al' : 'Aktif Et'">
+                                    Bakıma Al
+                                </button>
+                            </form>
+                            <form th:if="${arac.durum != 'Kullanımda'}"
+                                  th:action="@{/admin/arac/sil}" method="post"
+                                  onsubmit="return confirm('Bu aracı silmek istediğinize emin misiniz?');">
+                                <input type="hidden" name="aracId" th:value="${arac.id}">
+                                <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Yeni Arac ve Yeni Istasyon Ekleme -->
+    <div class="grid-2">
+        <section class="card">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Yeni Araç Ekle</h2>
+                    <p class="section-subtitle">Filoya yeni E-Scooter, E-Bisiklet veya Hızlı Scooter ekleyin.</p>
+                </div>
+            </div>
+            <form th:action="@{/admin/arac/ekle}" method="post">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="aracKodu">Araç Kodu</label>
+                        <input class="form-control" type="text" id="aracKodu" name="aracKodu"
+                               placeholder="Örn: KMP-SC-105" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="tip">Araç Tipi</label>
+                        <select class="form-control" id="tip" name="tip" required>
+                            <option value="SCOOTER">E-Scooter (5₺ + 2.5₺/dk)</option>
+                            <option value="BISIKLET">E-Bisiklet (8₺ + 3.0₺/dk)</option>
+                            <option value="SPORT">Hızlı Scooter (10₺ + 4.0₺/dk)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="bataryaYuzdesi">Başlangıç Bataryası (%)</label>
+                        <input class="form-control" type="number" id="bataryaYuzdesi" name="bataryaYuzdesi"
+                               min="0" max="100" value="100" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="istasyonId">Başlangıç İstasyonu</label>
+                        <select class="form-control" id="istasyonId" name="istasyonId" required>
+                            <option th:each="ist : ${istasyonlar}"
+                                    th:value="${ist.id}"
+                                    th:text="${ist.istasyonAdi}">İstasyon</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Filoya Araç Ekle</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Yeni Kampüs İstasyonu Ekle</h2>
+                    <p class="section-subtitle">Kampüste yeni bir park ve şarj noktası oluşturun.</p>
+                </div>
+            </div>
+            <form th:action="@{/admin/istasyon/ekle}" method="post">
+                <div class="form-group">
+                    <label class="form-label" for="istasyonAdi">İstasyon Adı</label>
+                    <input class="form-control" type="text" id="istasyonAdi" name="istasyonAdi"
+                           placeholder="Örn: Tıp Fakültesi" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="konumAciklama">Konum Açıklaması</label>
+                        <input class="form-control" type="text" id="konumAciklama" name="konumAciklama"
+                               placeholder="Örn: Morfoloji Binası Önü" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="kapasite">Kapasite</label>
+                        <input class="form-control" type="number" id="kapasite" name="kapasite"
+                               min="1" max="100" value="10" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-accent" style="width: 100%;">İstasyon Ekle</button>
+            </form>
+        </section>
+    </div>
+
+    <!-- Son Kiralamalar Gecmisi -->
+    <section class="card">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Son Kiralamalar Geçmişi</h2>
+                <p class="section-subtitle">Öğrenci sürüşleri, istasyon transferleri ve tahsil edilen ücretler</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Öğrenci</th>
+                    <th>Araç Kodu</th>
+                    <th>Başlangıç → Bitiş İstasyonu</th>
+                    <th>Süre</th>
+                    <th>Ödenen Tutar</th>
+                    <th>Durum</th>
+                    <th>Tarih</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="k : ${kiralamalar}">
+                    <td th:text="${k.id}">1</td>
+                    <td th:text="${k.kullaniciAdSoyad}">MUHAMMED NUR ELAMMAR</td>
+                    <td>
+                        <strong th:text="${k.aracKodu}">KMP-SC-101</strong>
+                        <span style="font-size: 0.76rem; color: #64748b;" th:text="' (' + ${k.aracTip} + ')'"></span>
+                    </td>
+                    <td>
+                        <span th:text="${k.baslangicIstasyonAdi}">Başlangıç</span>
+                        <span> → </span>
+                        <span th:text="${k.bitisIstasyonAdi != null ? k.bitisIstasyonAdi : 'Devam Ediyor'}">Bitiş</span>
+                    </td>
+                    <td th:text="${k.dakika} + ' dk'">10 dk</td>
+                    <td style="font-weight: 700;"
+                        th:text="${#numbers.formatDecimal(k.toplamUcret, 1, 2)} + ' ₺'">24,00 ₺</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${k.durum == 'Aktif'} ? 'badge-kullanimda' : 'badge-musait'"
+                              th:text="${k.durum}">Tamamlandı</span>
+                    </td>
+                    <td th:text="${k.tarih}">2026-12-14</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
